@@ -1,0 +1,109 @@
+@model List<EmployeeForm.Models.Employee>
+@{
+    ViewData["Title"] = "Report";
+    var filter = ViewBag.Filter as EmployeeForm.ViewModels.ReportFilterViewModel
+                 ?? new EmployeeForm.ViewModels.ReportFilterViewModel();
+    var today = DateTime.Today;
+}
+
+<div class="page-hero mb-3">
+    <h2>📊 Employee Report</h2>
+    <p>Filter by entry date, gender, or search a name with live suggestions.</p>
+</div>
+
+<form method="get" asp-controller="Report" asp-action="Index" class="surface mb-3 flex-shrink-0">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label">From Date (Entry)</label>
+            <input type="date" class="form-control" name="FromDate"
+                   value="@(filter.FromDate?.ToString("yyyy-MM-dd"))" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">To Date (Entry)</label>
+            <input type="date" class="form-control" name="ToDate"
+                   value="@(filter.ToDate?.ToString("yyyy-MM-dd"))" />
+        </div>
+        <div class="col-md-3 position-relative">
+            <label class="form-label">Employee Name</label>
+            <input type="text" class="form-control" id="nameSearch" name="Name"
+                   autocomplete="off" placeholder="Start typing a name..."
+                   value="@filter.Name" />
+            <div id="nameSuggest" class="list-group suggest-box"></div>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Gender</label>
+            <select class="form-select" name="Gender">
+                <option value="">All</option>
+                <option value="Male" selected="@(filter.Gender == "Male")">Male</option>
+                <option value="Female" selected="@(filter.Gender == "Female")">Female</option>
+            </select>
+        </div>
+        <div class="col-md-1 d-grid">
+            <button type="submit" class="btn btn-primary">Search</button>
+        </div>
+    </div>
+</form>
+
+<div class="surface fill">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0 fw-bold">Results</h5>
+        <span class="badge-soft badge-code">@Model.Count found</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th style="width:60px">Sr No</th>
+                    <th>Employee Code</th>
+                    <th>Emp Name</th>
+                    <th>DOB</th>
+                    <th>Age / Gender</th>
+                    <th>Contact No</th>
+                    <th>Entry Date</th>
+                    <th style="width:80px">Edit</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (!Model.Any())
+            {
+                <tr><td colspan="8">
+                    <div class="empty-state"><div class="big">🔍</div><div>No records match the filter.</div></div>
+                </td></tr>
+            }
+            @for (var i = 0; i < Model.Count; i++)
+            {
+                var e = Model[i];
+                var badge = e.Gender == "Female" ? "badge-female" : "badge-male";
+                var avatarBg = e.Gender == "Female" ? "background:linear-gradient(135deg,#ec4899,#f43f5e)" : "background:linear-gradient(135deg,#3b82f6,#06b6d4)";
+                var initials = $"{(e.FirstName.Length > 0 ? e.FirstName[0].ToString() : "")}{(e.LastName.Length > 0 ? e.LastName[0].ToString() : "")}".ToUpper();
+                <tr>
+                    <td class="text-muted">@(i + 1)</td>
+                    <td><span class="badge-soft badge-code">@e.EmployeeCode</span></td>
+                    <td>
+                        <div class="name-cell">
+                            <span class="avatar" style="@avatarBg">@initials</span>
+                            <span class="fw-semibold">@e.FullName</span>
+                        </div>
+                    </td>
+                    <td>@e.DateOfBirth.ToString("dd-MMM-yyyy")</td>
+                    <td>
+                        <span class="badge-soft badge-age">@e.GetAge(today) yrs</span>
+                        <span class="badge-soft @badge">@e.Gender</span>
+                    </td>
+                    <td>@e.ContactNo</td>
+                    <td>@e.EntryDate.ToString("dd-MMM-yyyy")</td>
+                    <td>
+                        <a class="btn btn-sm btn-outline-primary btn-icon"
+                           asp-controller="Employee" asp-action="Index"
+                           asp-route-editId="@e.Id" title="Edit">✏️</a>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/report.js" asp-append-version="true"></script>
+}

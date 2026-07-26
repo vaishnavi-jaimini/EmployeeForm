@@ -1,0 +1,68 @@
+## .NET / Visual Studio
+bin/
+obj/
+[Bb]uild/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+*.user
+*.userosscache
+*.suo
+*.userprefs
+*.dbmdl
+*.jfm
+.vs/
+.vscode/
+*.psess
+*.vsp
+*.vspx
+
+## Build results / packages
+project.lock.json
+project.fragment.lock.json
+artifacts/
+*.nupkg
+*.snupkg
+.nuget/
+
+## Test results
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og.*
+coverage*.json
+coverage*.xml
+coverage*.info
+TestResults/
+*.coverage
+*.coveragexml
+
+## Logs
+logs/
+*.log
+
+## Local DB / user data
+*.mdf
+*.ldf
+*.ndf
+wwwroot/uploads/*
+!wwwroot/uploads/.gitkeep
+
+## Secrets / local config
+appsettings.*.local.json
+secrets.json
+*.pfx
+*.key
+
+## OS
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+
+## Node
+node_modules/
+npm-debug.log*

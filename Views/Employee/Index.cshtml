@@ -1,0 +1,267 @@
+@model List<EmployeeForm.Models.Employee>
+@{
+    ViewData["Title"] = "Employees";
+    var today = DateTime.Today;
+    // Calendar cannot select younger than 18 or any future date.
+    var maxDob = today.AddYears(-18).ToString("yyyy-MM-dd");
+
+    var maleCount = Model.Count(x => x.Gender == "Male");
+    var femaleCount = Model.Count(x => x.Gender == "Female");
+    var avgAge = Model.Any() ? (int)Math.Round(Model.Average(x => x.GetAge(today))) : 0;
+
+    string Initials(EmployeeForm.Models.Employee e) =>
+        $"{(e.FirstName.Length > 0 ? e.FirstName[0] : ' ')}{(e.LastName.Length > 0 ? e.LastName[0] : ' ')}".Trim().ToUpper();
+}
+
+@Html.AntiForgeryToken()
+
+<div class="page-hero d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+    <div>
+        <h2>👥 Employee Master</h2>
+        <p>Add, search and manage your team — all in one place.</p>
+    </div>
+    <button type="button" class="btn btn-light btn-lg fw-semibold text-primary" id="btnAdd">
+        <span class="me-1">＋</span> Add Employee
+    </button>
+</div>
+
+<div class="row g-3 mb-3 flex-shrink-0">
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-ico i-total">👤</div>
+            <div><div class="num">@Model.Count</div><div class="lbl">Total</div></div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-ico i-male">♂</div>
+            <div><div class="num">@maleCount</div><div class="lbl">Male</div></div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-ico i-female">♀</div>
+            <div><div class="num">@femaleCount</div><div class="lbl">Female</div></div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-ico i-age">🎂</div>
+            <div><div class="num">@avgAge</div><div class="lbl">Avg Age</div></div>
+        </div>
+    </div>
+</div>
+
+<div class="surface fill">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <h5 class="mb-0 fw-bold">Employee List</h5>
+        <div class="position-relative" style="max-width:280px;width:100%">
+            <input type="text" class="form-control" id="gridSearch"
+                   placeholder="🔍 Quick search name / code / contact..." autocomplete="off" />
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle" id="employeeGrid">
+            <thead>
+                <tr>
+                    <th style="width:60px">Sr No</th>
+                    <th>Employee Code</th>
+                    <th>Emp Name</th>
+                    <th>DOB</th>
+                    <th>Age / Gender</th>
+                    <th>Contact No</th>
+                    <th style="width:80px">Edit</th>
+                    <th style="width:80px">Delete</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (!Model.Any())
+            {
+                <tr id="emptyRow"><td colspan="8">
+                    <div class="empty-state">
+                        <div class="big">🗂️</div>
+                        <div class="fw-semibold">No employees yet</div>
+                        <div>Click <b>Add Employee</b> to create your first record.</div>
+                    </div>
+                </td></tr>
+            }
+            @for (var i = 0; i < Model.Count; i++)
+            {
+                var e = Model[i];
+                var badge = e.Gender == "Female" ? "badge-female" : "badge-male";
+                var avatarBg = e.Gender == "Female" ? "background:linear-gradient(135deg,#ec4899,#f43f5e)" : "background:linear-gradient(135deg,#3b82f6,#06b6d4)";
+                <tr class="emp-row" data-search="@($"{e.FullName} {e.EmployeeCode} {e.ContactNo}".ToLower())">
+                    <td class="text-muted">@(i + 1)</td>
+                    <td><span class="badge-soft badge-code">@e.EmployeeCode</span></td>
+                    <td>
+                        <div class="name-cell">
+                            <span class="avatar" style="@avatarBg">@Initials(e)</span>
+                            <div>
+                                <div class="fw-semibold">@e.FullName</div>
+                                <div class="sub">@e.Email</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>@e.DateOfBirth.ToString("dd-MMM-yyyy")</td>
+                    <td>
+                        <span class="badge-soft badge-age">@e.GetAge(today) yrs</span>
+                        <span class="badge-soft @badge">@e.Gender</span>
+                    </td>
+                    <td>@e.ContactNo</td>
+                    <td><button class="btn btn-sm btn-outline-primary btn-icon btn-edit" data-id="@e.Id" title="Edit">✏️</button></td>
+                    <td><button class="btn btn-sm btn-outline-danger btn-icon btn-delete" data-id="@e.Id" data-name="@e.FullName" title="Delete">🗑️</button></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <div id="noMatch" class="empty-state" style="display:none">
+        <div class="big">🔍</div><div>No employees match your search.</div>
+    </div>
+</div>
+
+<!-- ============ Employee form modal ============ -->
+<div class="modal fade" id="employeeModal" tabindex="-1" data-bs-backdrop="static">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <form id="employeeForm" novalidate>
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalTitle">Add Employee</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" name="Id" id="Id" value="0" />
+
+          <div class="row g-3">
+            <!-- Photo -->
+            <div class="col-md-3 text-center">
+              <label class="form-label d-block">Photo</label>
+              <img id="photoPreview" src="data:image/svg+xml,@Html.Raw(Uri.EscapeDataString("<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><rect width='120' height='120' fill='#e9ecef'/><text x='60' y='64' font-size='11' fill='#6c757d' text-anchor='middle'>No Photo</text></svg>"))" class="employee-photo mb-2" alt="photo" />
+              <input type="file" class="form-control form-control-sm" id="Photo" name="Photo" accept=".png,.jpg,.jpeg" />
+              <div class="form-text">PNG / JPG only</div>
+            </div>
+
+            <div class="col-md-9">
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label">Employee Code</label>
+                  <input type="text" class="form-control" id="EmployeeCode" name="EmployeeCode" readonly placeholder="Auto generated" />
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label">Contact No <span class="req">*</span></label>
+                  <input type="text" class="form-control" id="ContactNo" name="ContactNo" maxlength="10" inputmode="numeric" />
+                </div>
+
+                <div class="col-md-4">
+                  <label class="form-label">First Name <span class="req">*</span></label>
+                  <input type="text" class="form-control name-input" id="FirstName" name="FirstName" />
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label">Middle Name</label>
+                  <input type="text" class="form-control name-input" id="MiddleName" name="MiddleName" />
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label">Last Name <span class="req">*</span></label>
+                  <input type="text" class="form-control name-input" id="LastName" name="LastName" />
+                </div>
+
+                <div class="col-md-4">
+                  <label class="form-label">Date of Birth <span class="req">*</span></label>
+                  <input type="date" class="form-control" id="DateOfBirth" name="DateOfBirth"
+                         max="@maxDob" onkeydown="return false;" />
+                </div>
+                <div class="col-md-2">
+                  <label class="form-label">Age</label>
+                  <input type="text" class="form-control" id="Age" readonly />
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label">Gender <span class="req">*</span></label>
+                  <select class="form-select" id="Gender" name="Gender">
+                    <option value="">-- Select --</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                  </select>
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label">Email <span class="req">*</span></label>
+                  <input type="text" class="form-control" id="Email" name="Email" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <hr />
+
+          <!-- ===== Education temporary grid ===== -->
+          <h6>Education</h6>
+          <div class="row g-2 align-items-end">
+            <div class="col-md-5">
+              <label class="form-label">Degree</label>
+              <input type="text" class="form-control form-control-sm" id="eduDegree" />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Passing Year</label>
+              <input type="number" class="form-control form-control-sm" id="eduYear" min="1950" max="2100" />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label">Percentage</label>
+              <input type="number" class="form-control form-control-sm" id="eduPct" min="0" max="100" step="0.01" />
+            </div>
+            <div class="col-md-2">
+              <button type="button" class="btn btn-sm btn-success w-100" id="btnAddEdu">Add</button>
+            </div>
+          </div>
+          <table class="table table-sm table-bordered mt-2" id="eduGrid">
+            <thead class="table-light">
+              <tr><th>Degree</th><th>Passing Year</th><th>Percentage</th><th style="width:70px">Remove</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btnSave">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ============ Alert pop-up (mandatory / duplicate messages) ============ -->
+<div class="modal fade" id="alertModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title" id="alertTitle">Please check</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <ul id="alertList" class="mb-0"></ul>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-bs-dismiss="modal">OK</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ Delete confirm pop-up ============ -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Confirm delete</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">Delete <b id="deleteName"></b>?</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-danger" id="btnConfirmDelete">Delete</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/employee.js" asp-append-version="true"></script>
+}

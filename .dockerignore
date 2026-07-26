@@ -1,0 +1,13 @@
+**/bin/
+**/obj/
+**/.vs/
+tests/
+logs/
+wwwroot/uploads/
+.git/
+.gitignore
+*.user
+Dockerfile
+.dockerignore
+docker-compose.yml
+README.md
